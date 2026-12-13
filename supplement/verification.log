@@ -1,0 +1,4 @@
+representatives, actions, per-representative distinct successors (all then P) [15624, 164844, 137244, 5071, 53322, 43707]
+distinct type pairs globally 41466
+P-types, Lean masks and printed table 1257 6 84
+Run012 archival verification PASS

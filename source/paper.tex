@@ -1,0 +1,1077 @@
+\documentclass[11pt,a4paper]{article}
+
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=15\fi
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue,
+  pdftitle={Losing positions of CRIM for partitions with at most six parts},
+  pdfauthor={Sanjit Singh Mehat},
+  pdfsubject={Combinatorial game theory; integer partitions},
+  pdfkeywords={CRIM, integer partition, Young diagram, impartial game, P-position,
+    Dyson rank, gap coordinates, finite certificate, Lean 4}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{question}{Question}
+\newtheorem{conjecture}{Conjecture}
+
+\newcommand{\Pp}{\mathcal{P}}
+\newcommand{\Nn}{\mathcal{N}}
+\newcommand{\gaps}{\mathbf{g}}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\can}{\operatorname{can}}
+\newcommand{\type}{\tau}
+\newcommand{\Rep}{\operatorname{Rep}}
+\DeclareMathOperator{\mex}{mex}
+
+\title{Losing positions of CRIM for partitions\\ with at most six parts}
+
+\author{Sanjit Singh Mehat\\[2pt]\normalsize Independent Researcher}
+\date{\small Archival release v1.0.0 \enspace$\cdot$\enspace Revised edition of the \href{https://doi.org/10.5281/zenodo.22070744}{23 August 2026 deposit}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+CRIM (Column-Row Impartial Merge) is the impartial game on integer partitions in
+which a move deletes one row or one column of the Young diagram, the remaining
+cells reattaching to form a partition. Ba\v{s}i\'{c}, Gottlieb and Krnc
+determined the losing positions with two and three parts, asked which four-part
+partitions are losing, and conjectured that every losing position has even Dyson
+rank.
+
+We give a complete $\Pp/\Nn$ classification of CRIM positions with at most six
+parts. Writing $m_i=\lambda_i-\lambda_{i+1}$ for the gap coordinates of
+$\lambda$, $t(x)=x$ for $x<2$ and $t(x)=2+(x \bmod 2)$ for $x\ge 2$, and
+$\type(\lambda)=(t(m_1),\dots,t(m_r))$, we prove that for $r\le 6$ the
+$\Pp/\Nn$ status of $\lambda$ depends only on $\type(\lambda)$, and we determine
+the $1{,}257$ losing types explicitly. No bound is placed on $|\lambda|$. By
+conjugation the same classification applies whenever $\lambda_1\le 6$. In
+particular we answer Question~1 of Ba\v{s}i\'{c}--Gottlieb--Krnc with a closed
+form in the parts, and we prove their Conjecture~1 for every partition with at
+most six parts or largest part at most six.
+
+The map $\type$ is \emph{not} a congruence for the transition structure:
+$(2,2,2)$ and $(4,4,4)$ share a type but have different Sprague--Grundy values,
+and we make no claim about Sprague--Grundy values. What holds instead is a
+strictly weaker property --- the tabulated statuses are closed under actual
+successors --- and that is already enough to drive the $\Pp/\Nn$ recursion. It
+reduces the infinite classification to a finite check of $15{,}624$ cases, which
+we have checked with two independent implementations and formalized in
+Lean~4 with no \texttt{sorry}, no \texttt{admit} and no additional axioms.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+Let $\lambda=[\lambda_1,\dots,\lambda_r]$ be an integer partition, drawn as a
+Young diagram. In \emph{CRIM} --- Column-Row Impartial Merge --- a move deletes
+one row or one column of the diagram; if the deleted row or column is neither
+the first nor the last, the remaining pieces reattach, and the result is again a
+Young diagram. Play is normal: a player with no move loses. The game was
+introduced by Ba\v{s}i\'{c} \cite{Basic2023,BGK2022} and developed by
+Ba\v{s}i\'{c}, Gottlieb and Krnc \cite{BGK2026}, whom we cite throughout as the
+source of the terminology we adopt.
+
+Following \cite{BGK2026} we write $\Pp$ for the set of \emph{losing}
+($\Pp$-)positions --- those from which the previous player wins --- and $\Nn$
+for the winning positions. The \emph{(Dyson) rank} \cite{Dyson1944} of
+$\lambda$ is $\rk(\lambda)=|r-\lambda_1|$, the absolute difference between the
+number of parts and the largest part.
+
+Two problems from \cite{BGK2026} organize this paper. The first is a direct
+question. Proposition~10 of \cite{BGK2026} settles two-part partitions and
+Theorem~11 settles three parts; immediately after, the authors ask:
+
+\begin{question}[{\cite[Question~1]{BGK2026}}]\label{q:four}
+Which partitions consisting of four parts are losing?
+\end{question}
+
+The second is their main conjecture, which they report would account for about
+half of the positions their results leave unexplained:
+
+\begin{conjecture}[{\cite[Conjecture~1]{BGK2026}}]\label{conj:rank}
+Every $\Pp$-position is of even rank.
+\end{conjecture}
+
+\subsection{Results}
+
+We answer Question~\ref{q:four}, and the classification it asks for turns out to
+extend two parts further, to six.
+
+\begin{theorem}[Classification through six parts]\label{thm:A}
+There are sets $L_1,\dots,L_6$ of truncated gap types --- specified in
+Section~\textup{\ref{sec:cert}}, tabulated for $r\le4$ in
+Appendix~\textup{\ref{app:tables}}, and given in full in the supplementary data
+--- such that, with the convention $L_0=\{(\,)\}$, for every partition
+$\lambda$ with $r=\ell(\lambda)\le 6$ parts,
+\[
+  \lambda\in\Pp \quad\Longleftrightarrow\quad \type(\lambda)\in L_r .
+\]
+The number of types and of losing types at each $r$ is
+\[
+\begin{array}{c|cccccc|c}
+ r & 1 & 2 & 3 & 4 & 5 & 6 & \text{total}\\\hline
+ \text{types} & 3 & 12 & 48 & 192 & 768 & 3072 & 4095\\
+ \text{losing types} & 0 & 6 & 9 & 69 & 204 & 969 & 1257
+\end{array}
+\]
+No bound is placed on $|\lambda|$: the statement is a classification of an
+infinite set of positions.
+\end{theorem}
+
+Here $\type(\lambda)$ is a word of length $r$ over the four-letter alphabet
+$\{0,1,2,3\}$, obtained by recording each gap $\lambda_i-\lambda_{i+1}$ up to
+``$0$, $1$, even${}\ge 2$, odd${}\ge 3$''. Section~\ref{sec:gaps} explains why
+this is the right coordinate system and Section~\ref{sec:closure} why so coarse
+a record suffices.
+
+Because CRIM is invariant under conjugation, Theorem~\ref{thm:A} classifies a
+second infinite family for free.
+
+\begin{theorem}[Conjugate scope]\label{thm:B}
+For every partition $\lambda$ with $\lambda_1\le 6$,
+\[
+  \lambda\in\Pp \quad\Longleftrightarrow\quad
+  \type(\lambda')\in L_{\lambda_1},
+\]
+where $\lambda'$ denotes the conjugate of $\lambda$.
+\end{theorem}
+
+Every losing type we certify satisfies a parity identity, and it transfers
+through both scopes at once:
+
+\begin{corollary}[Conjecture~\ref{conj:rank} in width six]\label{cor:C}
+Let $\lambda$ be a partition with $\ell(\lambda)\le 6$ or $\lambda_1\le 6$. If
+$\lambda\in\Pp$ then $\rk(\lambda)=|\ell(\lambda)-\lambda_1|$ is even.
+\end{corollary}
+
+Specializing Theorem~\ref{thm:A} to $r=4$ and translating out of gap coordinates
+answers Question~\ref{q:four} in the parts themselves.
+
+\begin{theorem}[Four parts]\label{thm:D}
+Let $\lambda=[a,b,c,d]$ with $a\ge b\ge c\ge d\ge 1$. Then $\lambda\in\Pp$ if
+and only if $a$ is even and the condition below holds, according to the parities
+of $b$, $c$ and $d$:
+\[
+\begin{array}{ccc|l}
+ b & c & d & \text{condition}\\\hline
+ \text{even} & \text{even} & \text{even} & \text{always}\\
+ \text{even} & \text{odd}  & \text{even} & \text{always}\\
+ \text{odd}  & \text{even} & \text{even} & \text{always}\\
+ \text{odd}  & \text{even} & \text{odd}  & \text{always}\\
+ \text{odd}  & \text{odd}  & \text{even} & \text{never}\\
+ \text{even} & \text{even} & \text{odd}  & d\ge 3,\ \text{or } c=d+1 \text{ and } (b>c \text{ or } a=b)\\
+ \text{even} & \text{odd}  & \text{odd}  & c=d \text{ or } d\ge 3\\
+ \text{odd}  & \text{odd}  & \text{odd}  & d=1 \text{ and } (c\ge 3 \text{ or } b=c=1)
+\end{array}
+\]
+\end{theorem}
+
+We emphasize what is \emph{not} claimed. Theorem~\ref{thm:A} classifies
+$\Pp/\Nn$ status only. It does not determine Sprague--Grundy values, and it
+cannot: $(2,2,2)$ and $(4,4,4)$ have the same truncated type but Sprague--Grundy
+values $2$ and $1$ respectively (Example~\ref{ex:sg}). Question~2 of
+\cite{BGK2026}, which asks for Sprague--Grundy values of partitions with few
+parts, is untouched by this work. Nor do we prove Conjecture~\ref{conj:rank} in
+general: Corollary~\ref{cor:C} is confined to the stated bounded domains.
+
+\subsection{Related classification and method}
+This article revises the earlier version included in the 23 August 2026
+supplementary deposit (see \nameref{sec:availability}). The
+\emph{trureturing} repository also gives a four-part classification
+\cite{OmegaFour}. Its statement uses four alternatives for the parts.
+Theorem~\ref{thm:D} gives the same classification in a parity table.
+We use neither that derivation nor an assumed four-part classification.
+To compare the two four-part formulas, split first on
+$d\ge2$ versus $d=1$. In the former case $a$ must be even and $b,c$
+cannot both be odd. In the latter case the rows of our table separate
+further according to $c=1$, $c=2$ and $c\ge3$. These give the alternatives
+of \cite{OmegaFour}. A single certificate here treats lengths one
+through six and gives the conjugate scope. We make no priority claim.
+
+The proof has three moves, of which the third is the one we would highlight.
+
+\emph{First}, change coordinates. In the gap coordinates
+$m_i=\lambda_i-\lambda_{i+1}$ the two CRIM moves become strikingly simple:
+a column move subtracts $1$ from a positive coordinate, and a row move deletes
+the first coordinate or adds two adjacent coordinates
+(Lemma~\ref{lem:movelaw}). Rows and columns, which look asymmetric on the
+diagram, become two operations on one vector.
+
+\emph{Second}, truncate. Retaining each gap only as $0$, $1$, even${}\ge2$ or
+odd${}\ge3$ leaves finitely many types at each fixed number of parts, and this
+truncation is compatible with addition (Lemma~\ref{lem:add}) and almost
+compatible with subtracting $1$: there is exactly one ambiguity, and it is
+resolved by splitting a single symbol into two representatives
+(Lemma~\ref{lem:dec}).
+
+\emph{Third} --- and this is the step we think is worth extracting from the
+particular game --- do not ask for a quotient. The truncated type is
+\emph{not} a congruence for the transition structure: knowing $\type(\lambda)$ does not determine the set of types
+of the successors of $\lambda$. For instance, decrementing the last gap
+of $(0,0,2)$ gives type $001$, whereas that successor type is absent
+for $(0,0,4)$. The certificate uses a weaker property.
+To run the
+normal-play recursion
+\[
+  \lambda\in\Pp \iff \text{every successor of }\lambda\text{ is in }\Nn,
+\]
+one needs only the \emph{statuses} of the successors, not their classes. We
+formulate this as \emph{status closure} (Definition~\ref{def:closed}), prove
+that status closure of a finite table implies the infinite classification
+(Theorem~\ref{thm:reduction}), and verify status closure of the tables for
+$r\le 6$ by finite exhaustion. Because status closure is strictly weaker than
+transition congruence, it survives where the quotient fails --- and it is
+exactly enough.
+
+The finite check has $4\cdot 5^{r-1}$ cases at $r$ parts, so $15{,}624$ in
+total for $r\le 6$. Section~\ref{sec:computational} reports how it was verified
+and what independent controls were run; Section~\ref{sec:lean} reports the
+Lean~4 formalization of the whole chain, from the definition of the game to
+Corollary~\ref{cor:C}.
+
+Sections~\ref{sec:prelim}--\ref{sec:wf} are elementary and self-contained;
+Sections~\ref{sec:closure}--\ref{sec:dyson} carry the proofs of the results
+above; Sections~\ref{sec:computational}--\ref{sec:lean} concern verification;
+Section~\ref{sec:thm11} records an isolated correction to
+\cite[Theorem~11]{BGK2026} that we met while checking our three-part table
+against the literature, and which does not affect anything else in this paper.
+
+\section{Preliminaries}\label{sec:prelim}
+
+We follow \cite{BGK2026} for notation. A \emph{partition} is a weakly
+decreasing finite sequence $\lambda=[\lambda_1,\dots,\lambda_r]$ of positive
+integers, its \emph{parts}; $\ell(\lambda)=r$ is the \emph{number of parts},
+$|\lambda|=\sum_i\lambda_i$, and $[\,]$ is the empty partition, with
+$\ell([\,])=0$ and $\lambda_1=0$ by convention. We identify $\lambda$ with its
+Young diagram, having $\lambda_i$ cells in row $i$. The \emph{conjugate}
+$\lambda'=[\lambda'_1,\dots,\lambda'_{\lambda_1}]$ is the partition obtained by
+transposing the diagram, so $\lambda'_j=\#\{i:\lambda_i\ge j\}$ and
+$\lambda''=\lambda$.
+
+\begin{remark}[On the word ``rank'']\label{rem:rank}
+Throughout, $r$ and $\ell(\lambda)$ denote the number of parts, and
+\emph{rank} always means the Dyson rank $\rk(\lambda)=|\ell(\lambda)-\lambda_1|$
+of \cite{BGK2026}. We never use ``rank'' for the number of parts.
+\end{remark}
+
+\begin{definition}[CRIM \cite{BGK2026}]\label{def:crim}
+Let $\lambda=[\lambda_1,\dots,\lambda_r]$. A \emph{row move} deletes the $i$th
+part for some $1\le i\le r$, producing
+$[\lambda_1,\dots,\lambda_{i-1},\lambda_{i+1},\dots,\lambda_r]$. A \emph{column
+move} is the conjugate of a row move on $\lambda'$: it produces
+$\bigl(\mu\bigr)'$ where $\mu$ arises from $\lambda'$ by a row move. CRIM is
+the impartial game whose positions are partitions and whose options are these
+moves, played under the normal convention, so that the player facing $[\,]$
+loses.
+\end{definition}
+
+Concretely, a column move deletes one column of the diagram: if that column has
+height $k$, it removes one cell from each of rows $1,\dots,k$. We write
+$\lambda\to\mu$ when $\mu$ is an option of $\lambda$, and $S(\lambda)$ for the
+set of options. As usual $\lambda\in\Pp$ iff every $\mu\in S(\lambda)$ lies in
+$\Nn$, and $\lambda\in\Nn$ iff some $\mu\in S(\lambda)$ lies in $\Pp$; the
+empty partition is terminal, hence $[\,]\in\Pp$. The Sprague--Grundy value is
+$G(\lambda)=\mex\{G(\mu):\mu\in S(\lambda)\}$, and $\lambda\in\Pp$ iff
+$G(\lambda)=0$ \cite{Sprague1935,Grundy1939,Siegel2013}.
+
+Since conjugation exchanges rows with columns and is an involution, it is an
+automorphism of the CRIM game graph:
+
+\begin{lemma}\label{lem:conj}
+For every partition $\lambda$, the map $\mu\mapsto\mu'$ is a bijection from
+$S(\lambda)$ onto $S(\lambda')$. Consequently $\lambda\in\Pp$ iff
+$\lambda'\in\Pp$, and $G(\lambda)=G(\lambda')$.
+\end{lemma}
+
+\begin{proof}
+By Definition~\ref{def:crim} the column moves of $\lambda$ are precisely the
+conjugates of the row moves of $\lambda'$, and the row moves of $\lambda$ are
+precisely the conjugates of the column moves of $\lambda'$, because
+$\lambda''=\lambda$. So conjugation maps $S(\lambda)$ bijectively onto
+$S(\lambda')$. Both statements follow by induction on $|\lambda|$, since
+conjugation preserves $|\lambda|$ and maps $[\,]$ to $[\,]$.
+\end{proof}
+
+\section{Gap coordinates and the move law}\label{sec:gaps}
+
+\begin{definition}[Gap coordinates]\label{def:gaps}
+For a partition $\lambda=[\lambda_1,\dots,\lambda_r]$ set $\lambda_{r+1}=0$ and
+\[
+  m_i \;=\; \lambda_i-\lambda_{i+1}\qquad (1\le i\le r),
+  \qquad \gaps(\lambda)=(m_1,\dots,m_r).
+\]
+Thus $m_i\ge 0$ for $i<r$, $m_r=\lambda_r\ge 1$, and
+$\sum_{i=1}^r m_i=\lambda_1$. We put $\gaps([\,])=(\,)$, the empty vector.
+\end{definition}
+
+We call a vector $m=(m_1,\dots,m_r)$ of nonnegative integers \emph{canonical}
+if $r=0$ or $m_r\ge 1$. Definition~\ref{def:gaps} is a bijection between
+partitions and canonical vectors: from $m$ one recovers
+$\lambda_i=m_i+m_{i+1}+\dots+m_r$. Note that $\ell(\lambda)$ is the length of
+$\gaps(\lambda)$ and $\lambda_1$ is its coordinate sum. Internal zeros are
+allowed and encode equal adjacent parts.
+
+\begin{definition}[Canonicalization]\label{def:can}
+For a vector $v$ of nonnegative integers, $\can(v)$ is obtained by deleting
+every trailing zero coordinate; the all-zero vector maps to $(\,)$.
+\end{definition}
+
+Canonicalization is needed exactly once, and the smallest instance is worth
+recording, since it is easy to get wrong: for $\lambda=[1,1]$ we have
+$\gaps(\lambda)=(0,1)$, and subtracting $1$ from the last coordinate gives
+$(0,0)$, whose canonical form is $(\,)$ --- the empty partition, not a one-part
+or two-part position. Indeed deleting the single column of $[1,1]$ empties the
+board.
+
+\begin{lemma}[Move law]\label{lem:movelaw}
+Let $\lambda$ have $r\ge 1$ parts and $m=\gaps(\lambda)$. Define
+\[
+  R_1(m)=(m_2,\dots,m_r),\qquad
+  R_i(m)=(m_1,\dots,m_{i-2},\,m_{i-1}+m_i,\,m_{i+1},\dots,m_r)\ \ (2\le i\le r),
+\]
+\[
+  C_k(m)=\can(m-e_k)\qquad\text{for each }k\text{ with }m_k\ge 1 ,
+\]
+where $e_k$ is the $k$th standard basis vector. Then
+\[
+  \gaps\bigl(S(\lambda)\bigr)\;=\;
+  \{R_i(m): 1\le i\le r\}\;\cup\;\{C_k(m): m_k\ge 1\} .
+\]
+Moreover every $R_i(m)$ is canonical, and $\ell(\mu)\le\ell(\lambda)$ for every
+$\mu\in S(\lambda)$.
+\end{lemma}
+
+\begin{proof}
+\emph{Row moves.} Deleting row $1$ leaves $[\lambda_2,\dots,\lambda_r]$, whose
+gaps are $(m_2,\dots,m_r)$. For $i\ge 2$, deleting row $i$ leaves
+$\mu=[\lambda_1,\dots,\lambda_{i-1},\lambda_{i+1},\dots,\lambda_r]$, and
+directly from Definition~\ref{def:gaps}: for $j\le i-2$,
+$\mu_j-\mu_{j+1}=\lambda_j-\lambda_{j+1}=m_j$; for $j=i-1$,
+$\mu_{i-1}-\mu_i=\lambda_{i-1}-\lambda_{i+1}=m_{i-1}+m_i$; and for $j\ge i$,
+$\mu_j-\mu_{j+1}=\lambda_{j+1}-\lambda_{j+2}=m_{j+1}$. For $r=1$ the result is empty. Otherwise its last
+coordinate is $m_r\ge 1$ or $m_{r-1}+m_r\ge 1$. Thus $R_i(m)$ is canonical.
+
+\emph{Column moves.} The $j$th column of $\lambda$ has height
+$\lambda'_j=\#\{i:\lambda_i\ge j\}$, and $\lambda'_j=k$ exactly when
+$\lambda_{k+1}<j\le\lambda_k$, an interval of $m_k$ integers. Hence $\lambda$
+has exactly $m_k$ columns of height $k$, and a column of height $k$ exists iff
+$m_k\ge 1$. Deleting one column of height $k$ removes one cell from each of
+rows $1,\dots,k$, giving $\mu_i=\lambda_i-[i\le k]$; the resulting sequence may
+end in zeros, which are not parts. Its gaps are $m_i$ for $i\ne k$ and $m_k-1$
+for $i=k$, followed by deletion of trailing zeros, i.e.\ exactly
+$\can(m-e_k)$. Columns of equal height give the same option, and options are a
+set, so no multiplicity is lost.
+
+Finally, a row move decreases the number of parts by one and a column move
+never increases it, whence $\ell(\mu)\le\ell(\lambda)$.
+\end{proof}
+
+Lemma~\ref{lem:movelaw} is elementary --- it is a two-line consequence of
+$\lambda''=\lambda$ --- and we do not offer it as a contribution; but it is
+the fact the rest of the paper rests on. In gap coordinates the two kinds of
+move are:
+\begin{center}
+\emph{column:} subtract $1$ from a positive coordinate (then canonicalize);\qquad
+\emph{row:} delete the first coordinate, or add two adjacent coordinates.
+\end{center}
+
+\begin{example}\label{ex:movelaw}
+Let $\lambda=[5,3,3,1]$, so $m=(2,0,2,1)$. The row options are
+$R_1=(0,2,1)$ (i.e.\ $[3,3,1]$), $R_2=(2,2,1)$ ($[5,3,1]$), $R_3=(2,2,1)$
+($[5,3,1]$ again) and $R_4=(2,0,3)$ ($[5,3,3]$). The column options are
+$C_1=(1,0,2,1)$ ($[4,3,3,1]$), $C_3=(2,0,1,1)$ ($[4,2,2,1]$) and
+$C_4=\can(2,0,2,0)=(2,0,2)$ ($[4,2,2]$); there is no $C_2$ since $m_2=0$.
+\end{example}
+
+\section{Truncated types}\label{sec:trunc}
+
+\begin{definition}[Truncation]\label{def:trunc}
+Define $t:\mathbb{Z}_{\ge0}\to\{0,1,2,3\}$ by
+\[
+  t(x)=\begin{cases} x, & x<2,\\ 2+(x\bmod 2), & x\ge 2.\end{cases}
+\]
+So $t(0)=0$, $t(1)=1$, $t(x)=2$ for even $x\ge 2$, and $t(x)=3$ for odd
+$x\ge3$. For a canonical vector $m=(m_1,\dots,m_r)$ put
+$\type(m)=(t(m_1),\dots,t(m_r))$, and for a partition
+$\type(\lambda)=\type(\gaps(\lambda))$. We call $\type(\lambda)$ the
+\emph{truncated type} of $\lambda$.
+\end{definition}
+
+Equivalently, $t(x)$ records the pair $\bigl(\min(x,2),\,x\bmod 2\bigr)$, and
+nothing else. Two consequences are used constantly:
+\begin{equation}\label{eq:tparity}
+  t(x)\equiv x \pmod 2,\qquad\text{and}\qquad t(x)=0 \iff x=0 .
+\end{equation}
+
+Since $m_r\ge 1$ for a nonempty canonical vector, $t(m_r)\in\{1,2,3\}$ while
+the other coordinates range over $\{0,1,2,3\}$. Writing $T_r$ for the set of
+types of length $r$ and $T_0=\{(\,)\}$, we get
+\begin{equation}\label{eq:typecount}
+  |T_r| = 3\cdot 4^{\,r-1}\qquad(r\ge1):\qquad 3,\;12,\;48,\;192,\;768,\;3072
+  \ \text{ for } r=1,\dots,6 ,
+\end{equation}
+so $\sum_{r=1}^{6}|T_r|=4095$.
+
+\begin{lemma}[Truncation respects addition]\label{lem:add}
+For all $x,y\ge 0$, the value $t(x+y)$ is determined by $\bigl(t(x),t(y)\bigr)$.
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:tparity}, $t(x)$ and $t(y)$ determine $x\bmod 2$ and $y\bmod 2$,
+hence $(x+y)\bmod 2$. They also determine $\min(x+y,2)$: indeed $x+y\le 1$ holds
+if and only if $(x,y)\in\{(0,0),(0,1),(1,0)\}$, i.e.\ if and only if
+$(t(x),t(y))\in\{(0,0),(0,1),(1,0)\}$, and in those three cases $x+y$ is $0$,
+$1$, $1$ respectively. Since $t(z)$ is a function of $(\min(z,2), z\bmod 2)$,
+the claim follows.
+\end{proof}
+
+\begin{lemma}[Decrement, and the single ambiguity]\label{lem:dec}
+Let $x\ge1$. Then $t(x-1)$ is determined by $t(x)$ except when $t(x)=2$:
+\[
+\begin{array}{c|l}
+ t(x) & t(x-1)\\\hline
+ 1 & 0\\
+ 2 & 1 \text{ if } x=2;\quad 3 \text{ if } x\ge4\\
+ 3 & 2
+\end{array}
+\]
+Consequently, the two values $x=2$ and $x=4$ realize both behaviours hidden by
+the symbol $2$, and $x=0,1,3$ realize the unique behaviour of the symbols
+$0,1,3$.
+\end{lemma}
+
+\begin{proof}
+If $t(x)=1$ then $x=1$ and $t(0)=0$. If $t(x)=3$ then $x$ is odd and $x\ge3$,
+so $x-1$ is even and $x-1\ge2$, giving $t(x-1)=2$. If $t(x)=2$ then $x$ is even
+and $x\ge2$; for $x=2$ we get $t(1)=1$, and for $x\ge4$ we get $x-1$ odd with
+$x-1\ge3$, so $t(x-1)=3$. Finally $t(x)=0$ forces $x=0$, where no decrement is
+available.
+\end{proof}
+
+This single ambiguity is the only one anywhere in the argument, and it is
+handled by quantifying over both resolutions in every coordinate where it
+arises.
+
+\begin{definition}[Representatives]\label{def:rep}
+Let $\rho(0)=\{0\}$, $\rho(1)=\{1\}$, $\rho(2)=\{2,4\}$, $\rho(3)=\{3\}$. For
+$\type\in T_r$ set
+$\Rep(\type)=\rho(\type_1)\times\dots\times\rho(\type_r)$, a set of canonical
+vectors $m$ with $\type(m)=\type$.
+\end{definition}
+
+Summing $|\rho|$ over the alphabet gives $1+1+2+1=5$ for each of the first
+$r-1$ coordinates and $1+2+1=4$ for the last (whose symbol cannot be $0$), so
+\begin{equation}\label{eq:repcount}
+  \sum_{\type\in T_r}|\Rep(\type)| \;=\; 4\cdot 5^{\,r-1}
+  \;:\;\quad 4,\;20,\;100,\;500,\;2500,\;12500
+  \quad\text{for } r=1,\dots,6,
+\end{equation}
+totalling $15{,}624$ for $r\le6$.
+
+The next lemma is the technical heart of the reduction: representatives see
+exactly the same successor types as the vectors they represent.
+
+\begin{lemma}[Representatives suffice]\label{lem:repsuffice}
+Let $m$ be a nonempty canonical vector with $\type(m)=\type$, and define
+$m^\ast$ coordinatewise by
+\[
+  m^\ast_i=\begin{cases}
+    m_i, & m_i\le 3,\\
+    4,   & m_i\ge 4 \text{ even},\\
+    3,   & m_i\ge 5 \text{ odd}.
+  \end{cases}
+\]
+Then $m^\ast\in\Rep(\type)$, and
+\[
+  \type\bigl(R_i(m)\bigr)=\type\bigl(R_i(m^\ast)\bigr)\quad(1\le i\le r),
+  \qquad
+  \{k: m_k\ge1\}=\{k: m^\ast_k\ge1\},
+\]
+\[
+  \type\bigl(C_k(m)\bigr)=\type\bigl(C_k(m^\ast)\bigr)
+  \quad\text{for every such }k,
+\]
+and corresponding successors have equal lengths.
+\end{lemma}
+
+\begin{proof}
+That $m^\ast\in\Rep(\type)$ is immediate from Definitions~\ref{def:trunc} and
+\ref{def:rep}, and $t(m^\ast_i)=t(m_i)$ for every $i$. In particular
+$m_k\ge1\iff t(m_k)\ne0\iff m^\ast_k\ge1$ by \eqref{eq:tparity}, so the same
+column moves are available.
+
+For a row move, $R_i$ leaves all coordinates unchanged except that it deletes
+one or replaces the adjacent pair $(m_{i-1},m_i)$ by its sum. Unchanged
+coordinates have equal truncations by construction, and
+$t(m_{i-1}+m_i)=t(m^\ast_{i-1}+m^\ast_i)$ by Lemma~\ref{lem:add}. Lengths agree
+because $R_i$ acts the same way on both.
+
+For a column move $C_k$ we must compare $t(m_k-1)$ with $t(m^\ast_k-1)$. If
+$m_k\le3$ then $m^\ast_k=m_k$ and there is nothing to prove. If $m_k\ge4$ is
+even then $m^\ast_k=4$, and Lemma~\ref{lem:dec} gives
+$t(m_k-1)=3=t(4-1)$. If $m_k\ge5$ is odd then $m^\ast_k=3$, and
+Lemma~\ref{lem:dec} gives $t(m_k-1)=2=t(3-1)$. It remains to check
+canonicalization. If $k<r$, or $k=r$ and $m_r\ge2$, no trailing zero is
+created in either vector and the lengths agree. If $k=r$ and $m_r=1$ then also
+$m^\ast_r=1$, and $\can$ deletes the new final zero together with every
+trailing zero of $(m_1,\dots,m_{r-1})$; by \eqref{eq:tparity} the positions of
+the zero coordinates of $m$ and $m^\ast$ coincide, so the same number of
+coordinates is deleted and the surviving prefixes have equal truncations.
+\end{proof}
+
+\section{A well-founded measure}\label{sec:wf}
+
+\begin{lemma}[Well-foundedness]\label{lem:wf}
+Order partitions by the lexicographic order on the pair
+$\bigl(\lambda_1,\ \ell(\lambda)\bigr)$, with $\lambda_1$ the primary
+coordinate and $([\,]\mapsto(0,0))$. Every CRIM move strictly decreases this
+measure.
+\end{lemma}
+
+\begin{proof}
+A column move removes one cell from row $1$ (every column meets row $1$), so it
+decreases $\lambda_1$ by exactly $1$. A row move decreases $\ell(\lambda)$ by
+exactly $1$ and never increases $\lambda_1$: deleting row $i\ge2$ leaves
+$\lambda_1$ unchanged, and deleting row $1$ leaves largest part $\lambda_2\le
+\lambda_1$. So a row move either decreases the primary coordinate, or fixes it
+and decreases the secondary one. The lexicographic order on
+$\mathbb{Z}_{\ge0}^2$ is well-founded.
+\end{proof}
+
+\begin{remark}\label{rem:wfcare}
+It is tempting to assert that deleting the first row decreases $\lambda_1$;
+that is false when the first two parts are equal. The smallest instance is
+$[1,1]\to[1]$, where the measure goes from $(1,2)$ to $(1,1)$: the primary
+coordinate does not move and the secondary one does. This is why the measure is
+lexicographic in that order rather than a single statistic.
+\end{remark}
+
+\section{Status closure and the finite reduction}\label{sec:closure}
+
+We now isolate the property a finite table must have. Recall $T_r$ from
+Section~\ref{sec:trunc} and $T_0=\{(\,)\}$.
+
+\begin{definition}[Table, tabulated status]\label{def:table}
+Fix $R\ge1$. A \emph{table} (up to $R$) is a family $L=(L_0,L_1,\dots,L_R)$
+with $L_0=T_0$ and $L_r\subseteq T_r$. For a canonical vector $v$ of length
+$\le R$ we say $v$ is \emph{$L$-losing} if $\type(v)\in L_{|v|}$ and
+\emph{$L$-winning} otherwise. In particular the empty vector is $L$-losing.
+\end{definition}
+
+\begin{definition}[Status closure]\label{def:closed}
+A table $L$ up to $R$ is \emph{status-closed} if for every $r$ with
+$1\le r\le R$, every $\type\in T_r$ and every $m\in\Rep(\type)$:
+\begin{enumerate}
+\item[(P)] if $\type\in L_r$, then every $v\in\{R_i(m)\}\cup\{C_k(m)\}$ is
+  $L$-winning; and
+\item[(N)] if $\type\notin L_r$, then some $v\in\{R_i(m)\}\cup\{C_k(m)\}$ is
+  $L$-losing.
+\end{enumerate}
+\end{definition}
+
+Two remarks about what this does and does not say. Condition (P)--(N) refers
+only to \emph{statuses} of successors. It does not require that the type of a
+successor be a function of the type of its source in any way that would make
+$\type$ a congruence, and indeed:
+
+\begin{example}[$\type$ is not a Sprague--Grundy invariant]\label{ex:sg}
+$\gaps(2,2,2)=(0,0,2)$ and $\gaps(4,4,4)=(0,0,4)$, so
+$\type(2,2,2)=\type(4,4,4)=(0,0,2)$. Both are $\Nn$-positions, consistently
+with Theorem~\ref{thm:A}, but $G(2,2,2)=2$ while $G(4,4,4)=1$. Hence no
+classification of Sprague--Grundy values can factor through $\type$, and none is
+claimed here.
+\end{example}
+
+Status closure is strictly weaker than asking $\type$ to be a transition
+congruence, and Example~\ref{ex:sg} shows the stronger property is unavailable.
+The following theorem says the weaker property is nonetheless sufficient.
+
+\begin{theorem}[Finite reduction]\label{thm:reduction}
+Let $L$ be a status-closed table up to $R$. Then for every partition $\lambda$
+with $\ell(\lambda)\le R$,
+\[
+  \lambda\in\Pp \quad\Longleftrightarrow\quad \type(\lambda)\in L_{\ell(\lambda)} .
+\]
+\end{theorem}
+
+\begin{proof}
+We argue by induction along the well-founded order of Lemma~\ref{lem:wf},
+restricted to partitions with at most $R$ parts --- a legitimate restriction,
+since by Lemma~\ref{lem:movelaw} every option of such a partition again has at
+most $R$ parts.
+
+If $\lambda=[\,]$ then $\lambda\in\Pp$ and $\type(\lambda)=(\,)\in L_0$, so the
+equivalence holds.
+
+Let $\lambda\ne[\,]$ have $r=\ell(\lambda)\le R$ parts, put $m=\gaps(\lambda)$
+and $\type=\type(\lambda)$, and let $m^\ast\in\Rep(\type)$ be as in
+Lemma~\ref{lem:repsuffice}. By Lemma~\ref{lem:movelaw} the options of $\lambda$
+are exactly the partitions with gap vectors $R_i(m)$ $(1\le i\le r)$ and
+$C_k(m)$ $(m_k\ge1)$, all canonical of length $\le r\le R$; and by
+Lemma~\ref{lem:wf} each is strictly smaller in the well-founded order, so the
+induction hypothesis applies to each. Hence for each option $\mu$, with gap
+vector $v$,
+\[
+  \mu\in\Pp \iff \type(v)\in L_{|v|} \iff v \text{ is } L\text{-losing}.
+\]
+By Lemma~\ref{lem:repsuffice} the corresponding successors of $m$ and of
+$m^\ast$ have equal types and equal lengths, and the available column indices
+coincide; therefore $v$ is $L$-losing if and only if the corresponding
+successor of $m^\ast$ is $L$-losing.
+
+Now apply Definition~\ref{def:closed} to $\type$ and $m^\ast$. If
+$\type\in L_r$, condition (P) says every successor of $m^\ast$ is $L$-winning,
+so every option of $\lambda$ is in $\Nn$, so $\lambda\in\Pp$. If
+$\type\notin L_r$, condition (N) says some successor of $m^\ast$ is
+$L$-losing, so some option of $\lambda$ is in $\Pp$, so $\lambda\in\Nn$. In
+both cases $\lambda\in\Pp\iff\type\in L_r$, completing the induction.
+\end{proof}
+
+\begin{remark}[The table's provenance is irrelevant]\label{rem:ansatz}
+Theorem~\ref{thm:reduction} uses the table only as an ansatz: it is a
+hypothesis of the theorem that $L$ is status-closed, and nothing about how $L$
+was found enters the proof. A wrong table simply fails
+Definition~\ref{def:closed}. Section~\ref{sec:computational} reports a
+mutation experiment confirming that the condition is in fact highly sensitive.
+\end{remark}
+
+\section{The certificate and the classification}\label{sec:cert}
+
+Let $L^{\ast}=(L^\ast_0,\dots,L^\ast_6)$ be the table whose losing types are
+those listed in the supplementary data file described in
+\nameref{sec:availability} (and, for $r\le4$, in
+Appendix~\ref{app:tables}). Its cardinalities are
+\begin{equation}\label{eq:Lcounts}
+  |L^\ast_1|=0,\quad |L^\ast_2|=6,\quad |L^\ast_3|=9,\quad
+  |L^\ast_4|=69,\quad |L^\ast_5|=204,\quad |L^\ast_6|=969,
+\end{equation}
+totalling $1{,}257$ losing types out of $4{,}095$.
+
+\begin{theorem}[Certificate]\label{thm:cert}
+$L^{\ast}$ is status-closed up to $6$.
+\end{theorem}
+
+\begin{proof}
+By \eqref{eq:repcount} the conditions of Definition~\ref{def:closed} amount to
+$4\cdot5^{r-1}$ instances at $r$ parts, hence $15{,}624$ instances for
+$1\le r\le6$; each instance is a finite computation with the explicit formulas
+of Lemma~\ref{lem:movelaw} and Definition~\ref{def:trunc}. All $15{,}624$ were
+checked and all hold. Section~\ref{sec:computational} describes the two
+independent implementations, and Section~\ref{sec:lean} the machine-checked
+proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+Combine Theorem~\ref{thm:cert} with Theorem~\ref{thm:reduction} at $R=6$.
+The counts are \eqref{eq:typecount} and \eqref{eq:Lcounts}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+Let $\lambda_1\le 6$. Then $\ell(\lambda')=\lambda_1\le 6$, so
+Theorem~\ref{thm:A} applies to $\lambda'$ and gives
+$\lambda'\in\Pp\iff\type(\lambda')\in L^\ast_{\lambda_1}$. By
+Lemma~\ref{lem:conj}, $\lambda\in\Pp\iff\lambda'\in\Pp$.
+\end{proof}
+
+The classification recovers the known small cases from below, without using
+them as input: the whole tower is certified upward from the empty partition.
+
+\begin{corollary}[Two and three parts]\label{cor:23}
+For $r=2$, $L^\ast_2$ is the set of types with $\type_1+\type_2$ even, and
+Theorem~\ref{thm:A} reduces to \textup{\cite[Proposition~10]{BGK2026}}: a
+two-part partition is losing iff $\lambda_1$ is even. For $r=3$,
+Theorem~\ref{thm:A} states that $[\lambda_1,\lambda_2,\lambda_3]$ is losing iff
+$\lambda_1$ and $\lambda_2$ are odd and either $\lambda_3>1$ or
+$\lambda=[\lambda_1,1,1]$ with $\lambda_1\ge 2$.
+\end{corollary}
+
+\begin{proof}
+For $r=2$ we have $\lambda_1=m_1+m_2$, and $t$ preserves parity by
+\eqref{eq:tparity}, so ``$\type_1+\type_2$ even'' is equivalent to
+``$\lambda_1$ even''; comparing with $L^\ast_2=\{02,11,13,22,31,33\}$ verifies
+the description, and $\lambda_2>0$ holds for every two-part partition. For
+$r=3$ the nine types of $L^\ast_3$ are
+$\{003,012,023,032,201,203,212,223,232\}$, and translating each back through
+$\lambda_1=m_1+m_2+m_3$, $\lambda_2=m_2+m_3$, $\lambda_3=m_3$ gives the stated
+condition; both directions are a finite check over the $48$ types of $T_3$.
+\end{proof}
+
+The three-part statement in Corollary~\ref{cor:23} agrees with
+\cite[Theorem~11]{BGK2026} except at the single partition $[1,1,1]$; see
+Section~\ref{sec:thm11}.
+
+\section{Four parts: the answer to Question~1}\label{sec:four}
+
+At $r=4$ there are $192$ types, of which $69$ are losing. Rather than print
+that list in the body (it appears in Appendix~\ref{app:tables}), we translate
+it into the parts, which is the form Question~\ref{q:four} asks for.
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}]
+Write $\lambda=[a,b,c,d]$, so that
+$m=(a-b,\,b-c,\,c-d,\,d)$ and conversely
+\[
+  a=m_1+m_2+m_3+m_4,\quad b=m_2+m_3+m_4,\quad c=m_3+m_4,\quad d=m_4 .
+\]
+Let $P(\lambda)$ denote the condition in the statement. We claim first that
+$P$ factors through $\type=\type(\lambda)$; each of its atomic clauses does, by
+\eqref{eq:tparity}:
+\begin{align*}
+&\text{the parities of } a,b,c,d \text{ are those of }
+  \type_1{+}\type_2{+}\type_3{+}\type_4,\ \ \type_2{+}\type_3{+}\type_4,\ \
+  \type_3{+}\type_4,\ \ \type_4;\\
+&a=b \iff m_1=0 \iff \type_1=0;
+  \qquad b>c \iff m_2\ge1 \iff \type_2\ne0;\\
+&c=d \iff m_3=0 \iff \type_3=0;
+  \qquad c=d+1 \iff m_3=1 \iff \type_3=1;\\
+&d=1 \iff m_4=1 \iff \type_4=1;
+  \qquad d\ge3 \ (d \text{ odd}) \iff \type_4=3;\\
+&c\ge3 \ (c \text{ odd}) \iff c\ne1 \iff
+  \lnot(\type_3=0 \wedge \type_4=1);\\
+&b=c=1 \iff \type_2=\type_3=0 \text{ and } \type_4=1.
+\end{align*}
+(The clauses $d\ge3$ and $c\ge3$ occur only in rows of the table where $d$,
+respectively $c$, is odd, which is what makes those two equivalences valid.)
+So $P$ induces a subset $\Pi\subseteq T_4$. Comparing $\Pi$ with $L^\ast_4$ over
+all $192$ types of $T_4$ gives $\Pi=L^\ast_4$. Theorem~\ref{thm:A} at $r=4$ now
+yields $\lambda\in\Pp\iff\type(\lambda)\in L^\ast_4\iff P(\lambda)$.
+\end{proof}
+
+\begin{example}
+$[2,1,1,1]$ has $a=2$ even and $(b,c,d)=(1,1,1)$ all odd, with $d=1$ and
+$b=c=1$, so it is losing; it is the hook $\Gamma_{4,2}$, and
+\cite[Proposition~7]{BGK2026} independently gives $G=0$. The staircase
+$[4,3,2,1]$ has $a=4$ even and $(b,c,d)$ of parities (odd, even, odd), so it is
+losing, agreeing with \cite[Proposition~15]{BGK2026}. The rectangle
+$[2,2,2,2]=R_{4,2}$ has $a$ even and $(b,c,d)$ all even, so it is losing,
+agreeing with \cite[Proposition~6]{BGK2026}.
+\end{example}
+
+At five and six parts the classification is equally complete but the closed
+forms are correspondingly longer; we do not attempt to present them, and record
+the $204$ and $969$ losing types in machine-readable form instead
+(see \nameref{sec:availability}).
+
+\section{Conjugation and Dyson rank}\label{sec:dyson}
+
+\begin{proof}[Proof of Corollary~\ref{cor:C}]
+Suppose first $\ell(\lambda)=r\le6$ and $\lambda\in\Pp$; we may assume
+$\lambda\ne[\,]$, the empty partition having rank $0$. By
+Theorem~\ref{thm:A}, $\type=\type(\lambda)\in L^\ast_r$. A finite check over
+the $1{,}257$ types of $L^\ast$ shows
+\begin{equation}\label{eq:parity}
+  \type\in L^\ast_r \;\Longrightarrow\; \sum_{i=1}^{r}\type_i \equiv r \pmod 2 .
+\end{equation}
+By \eqref{eq:tparity}, $\sum_i \type_i\equiv\sum_i m_i=\lambda_1 \pmod 2$.
+Hence $\lambda_1\equiv r\pmod2$, i.e.\ $\rk(\lambda)=|r-\lambda_1|$ is even.
+
+If instead $\lambda_1\le6$ and $\lambda\in\Pp$, then $\lambda'\in\Pp$ by
+Lemma~\ref{lem:conj} and $\ell(\lambda')=\lambda_1\le6$, so the first case
+gives that $\rk(\lambda')$ is even. Conjugation interchanges $\ell(\lambda)$
+and $\lambda_1$, so $\rk(\lambda')=|\lambda_1-\ell(\lambda)|=\rk(\lambda)$.
+\end{proof}
+
+Corollary~\ref{cor:C} proves Conjecture~\ref{conj:rank} of \cite{BGK2026}
+throughout the union of the two domains $\ell(\lambda)\le6$ and
+$\lambda_1\le6$, and nowhere else. In particular it says nothing about
+partitions that are simultaneously tall and wide, which is where the conjecture
+remains open. We also note that \eqref{eq:parity} is a property we verify of
+the certified table rather than derive structurally; we have no conceptual
+explanation for it, and finding one may be a route to the general conjecture.
+
+\section{The computational certificate}\label{sec:computational}
+
+We distinguish sharply between the mathematical argument and the finite
+computation it invokes. The mathematics is
+Lemmas~\ref{lem:conj}--\ref{lem:wf} and Theorem~\ref{thm:reduction}; the
+computation is Theorem~\ref{thm:cert}, the assertion that a specific finite
+table satisfies Definition~\ref{def:closed}. This section reports how that
+assertion was checked.
+
+\paragraph{Primary check.} The $15{,}624$ closure obligations of
+\eqref{eq:repcount} were verified directly: for each type $\type\in T_r$
+($r\le6$) and each $m\in\Rep(\type)$, the successors $R_i(m)$ and $C_k(m)$ were
+formed by the formulas of Lemma~\ref{lem:movelaw}, canonicalized, truncated, and
+their statuses read off from $L^\ast$; conditions (P) and (N) were then
+evaluated. There were no failures. Counted with multiplicity the obligations
+expand into $164{,}844$ successor incidences, of which $137{,}244$ are distinct
+when successor types are deduplicated separately for each
+representative. Different representatives may have the same source type. Of the $15{,}624$ cases, $5{,}071$ carry
+a losing type and so demand that \emph{every} successor be winning --- $53{,}322$
+successor checks with multiplicity, $43{,}707$ after the same deduplication --- while the
+remaining $10{,}553$ carry a winning type and demand one losing successor
+apiece.
+
+\paragraph{Independent reimplementation.} The check was then repeated by a
+second implementation, written from the definitions and move law of
+Sections~\ref{sec:prelim}--\ref{sec:trunc} without reading, importing or
+executing the first, and hashed before the first
+implementation's data format was opened. It regenerated the case list from
+scratch --- so the count $15{,}624$ is reproduced, not assumed --- and agreed:
+zero closure failures.
+
+\paragraph{Sensitivity (mutation testing).} A closure condition that is
+satisfied by many tables would be poor evidence. It is not: each of the
+$4{,}095$ single-entry status flips of $L^\ast$ is rejected by the closure
+check, as are all $4{,}095$ single-entry deletions, all $4{,}095$ duplicate
+entries, and all $4{,}095$ single-key perturbations, together with malformed,
+missing-part-count and out-of-domain controls. No mutation escaped detection.
+By Remark~\ref{rem:ansatz} this is a control on the strength of the check, not
+an ingredient of the proof.
+
+\paragraph{Direct falsification control.} Independently of the certificate, a
+straightforward CRIM solver --- tuple row deletion, explicit conjugation,
+recursive $\mex$, no shared code with the certificate --- computed exact
+$\Pp/\Nn$ status for all positions of size at most $60$ in each of the two
+domains: $241{,}502$ partitions with at most six parts, the same number with
+largest part at most six, and $482{,}080$ in their union. (The two domains
+overlap in the $\binom{12}{6}=924$ partitions fitting in a $6\times6$ box.)
+The certificate agreed on every one, with zero disagreements, and no
+$\Pp$-position of odd Dyson rank was found.
+
+\begin{remark}[What the size-$60$ control does and does not show]\label{rem:control}
+This control is a falsification layer, not a proof. Agreement up to size $60$
+would not by itself imply anything about larger partitions. The infinite
+statement in Theorem~\ref{thm:A} comes from the structural lemmas together with
+Theorem~\ref{thm:reduction} and the finite Theorem~\ref{thm:cert}; the control
+exists to catch an error in the transcription of the rules or in the tables,
+not to supply induction.
+\end{remark}
+
+\section{Formal verification}\label{sec:lean}
+
+The six-part classification and parity results have been formalized in
+Lean~4 \cite{Moura2021} with mathlib \cite{mathlib2020}. The development
+defines positions, conjugation, row and column moves, gap vectors,
+truncation and status by well-founded recursion. It checks the finite
+certificate by kernel evaluation. In the formal proof the induction
+uses the size of the partition and the table is fixed through six
+parts. The abstract reduction of Theorem~\ref{thm:reduction} is proved
+here for any cutoff $R$. The translation into a four-part formula and
+the two numerical Sprague--Grundy values are checked separately.
+The following declarations specify the formal scope.
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Result here & Lean name\\
+\midrule
+Theorem~\ref{thm:A} & \texttt{pn\_classification\_parts\_le\_six}\\
+Theorem~\ref{thm:A}, the counts & \texttt{certificate\_p\_type\_counts}\\
+Theorem~\ref{thm:B} & \texttt{pn\_classification\_largest\_part\_le\_six}\\
+Corollary~\ref{cor:C} & \texttt{crim\_conjecture\_one\_width\_six}\\
+Example~\ref{ex:sg} (type and status) & \texttt{isP\_two\_two\_two\_and\_four\_four\_four}\\
+Section~\ref{sec:thm11} & \texttt{isP\_one\_one\_one}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The archived build used Lean \texttt{v4.28.0} and mathlib commit
+\texttt{8f9d9cff\allowbreak 6bd728b1\allowbreak 7a24e163\allowbreak c9402775\allowbreak d9e6a365}, with
+\[
+  \texttt{sorry} = 0,\qquad \texttt{admit} = 0,\qquad
+  \text{custom axioms} = \text{none},
+\]
+the printed axiom dependencies being only \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}. Neither
+\texttt{native\_decide} nor any other reduction-trusting tactic is used; the
+finite certificate is discharged by kernel computation. Build instructions,
+including the increased interpreter stack the certificate module requires, are
+given with the artifact (see \nameref{sec:availability}).
+
+We stress the division of labour. The Lean development is an independent check
+of the mathematics stated here; it is not a proof that the Python
+implementations of Section~\ref{sec:computational} are correct, and the two
+lines of evidence are deliberately kept separate.
+
+\section{A remark on Theorem~11 of \texorpdfstring{\cite{BGK2026}}{Bašić, Gottlieb and Krnc}}\label{sec:thm11}
+
+Corollary~\ref{cor:23} reproduces \cite[Theorem~11]{BGK2026} at every three-part
+partition except one, and we record the discrepancy here for completeness.
+
+\cite[Theorem~11]{BGK2026} states that a three-part partition
+$\lambda=[\lambda_1,\lambda_2,\lambda_3]$ is losing if and only if $\lambda_1$
+and $\lambda_2$ are odd and either $\lambda$ is a hook or $\lambda_3>1$. Taking
+$\lambda=[1,1,1]$: its first two parts are odd and it is the hook
+$\Gamma_{3,1}$, so the printed statement places it in $\Pp$. But $[1,1,1]$ is a
+single column, and deleting that column empties the diagram in one move, so
+$[1,1,1]\in\Nn$. This is consistent with the same paper's
+\cite[Proposition~7]{BGK2026}, which gives $G(\Gamma_{r,c})=(r+c)\bmod2+1$ when
+$\min(r,c)=1$, hence $G(\Gamma_{3,1})=1\neq0$; the value $G(\Gamma_{3,1})=1$ is
+also written out explicitly, as a base case, in \cite[Lemma~3.3]{Basic2023}. The hook branch of the printed
+proof appeals to Proposition~7, which does not deliver a losing position in this
+one case; adding the hypothesis $\lambda_1\ge2$ to that branch repairs the
+statement, and the repaired statement is what Corollary~\ref{cor:23} gives.
+
+The scope of the discrepancy is exactly one partition: the corrected statement
+agrees with our certified three-part table at all $48$ types, and the printed
+statement differs only at the type $001$, which is realized only by $[1,1,1]$.
+
+Nothing in this paper depends on \cite[Theorem~11]{BGK2026} or on
+\cite[Proposition~7]{BGK2026}. Our tower is certified from the empty partition
+upward, so the one-, two- and three-part tables are outputs of
+Theorem~\ref{thm:A}, not inputs to it, and $[1,1,1]\in\Nn$ is derived inside
+the development (Section~\ref{sec:lean}). We note the point only because
+$[1,1,1]$ arises as an option of four-part positions, so a reader who carries
+the printed statement forward into the four-part analysis will meet
+inconsistencies at $[2,2,2,1]$, $[2,1,1,1]$ and $[4,1,1,1]$.
+
+\section{Concluding remarks}\label{sec:conclusion}
+
+\paragraph{Scope of the reduction.}
+The alphabet distinguishes $0$ from positive gaps for availability
+and canonicalization, and $1$ from larger gaps for the boundary
+decrement. Splitting the remaining positive integers by parity gives
+the coarsest refinement of parity that distinguishes both $0$ and $1$.
+Example~\ref{ex:sg} shows why status closure does not extend to
+Sprague--Grundy values for this alphabet.
+
+An analogous reduction for another game would require a well-founded
+recursion and a proof that finitely many representative cases cover
+all relevant successor behaviours. A finite table by itself would
+supply neither. Related games on partitions are discussed in
+\cite{GIK2023,GKM2024,GKM2025nim,GKM2025chess}.
+We draw no conclusion about Conjecture~\ref{conj:rank} outside the
+two domains of Corollary~\ref{cor:C}, or about Question~2 of \cite{BGK2026}.
+
+\section*{Data and code availability}\label{sec:availability}
+\addcontentsline{toc}{section}{Data and code availability}
+
+The supplementary artifact accompanying this paper contains three things.
+First, the certified tables $L^\ast_1,\dots,L^\ast_6$, as a JSON file mapping
+each type to $\Pp$ or $\Nn$, with SHA-256
+\begin{center}
+\texttt{43a0681f4272e82d86921996d9403a618e7dbe433622dae381771d32264b8e12}
+\end{center}
+Second, the two independent implementations of the closure check, together with
+the mutation harness and the direct solver used for the size-$60$ control.
+Third, the complete Lean~4 development of Section~\ref{sec:lean} with its
+toolchain pins and build instructions. Each file is listed with its SHA-256 in
+the artifact manifest.
+
+\medskip\noindent\emph{Original deposit.} The original artifact is version
+\texttt{1.0.0} at
+\href{https://doi.org/10.5281/zenodo.22070744}{\texttt{doi:10.5281/zenodo.22070744}},
+a single file \texttt{Run012-CRIM-Supplementary-Artifact-v1.0.0.tar.gz} with
+SHA-256
+\begin{center}
+\texttt{318608e723e467cc789fc76d26311789178c501573bbd40b52f3916bec505f00}
+\end{center}
+This is the \emph{version-specific} DOI and resolves to exactly the release
+described here, which is what the reproducibility claims above are made against.
+The concept DOI \texttt{10.5281/\allowbreak zenodo.22070743} resolves to the most recent
+version of the artifact and should not be used to cite this one.
+
+This revised edition clarifies successor counts, formalization scope
+and the literature comparison. The archival supplement omits the
+earlier PDF and administrative files. The certificate is unchanged.
+
+\section*{AI-assisted research disclosure}
+\addcontentsline{toc}{section}{AI-assisted research disclosure}
+
+AI systems were used extensively during mathematical exploration, proof
+development, computational implementation, formalization, literature review, and
+manuscript preparation. The author directed the research, reviewed the resulting
+mathematical arguments and sources, and accepts full responsibility for the
+contents of this paper. The theorem-bearing computational certificate was
+independently reimplemented, and the principal results were additionally
+formalized and kernel-checked in Lean~4 as described in
+Sections~\ref{sec:computational}--\ref{sec:lean}. Sanjit Singh Mehat
+set the objectives, coordinated the investigations and selected
+the results. The formalization used Aristotle. Codex checked the
+archived proof against the certificate and prepared this revision and
+its additional replay script. The independent checks described here
+were internal to the project and imply no external peer review.
+
+\section*{Acknowledgements}
+\addcontentsline{toc}{section}{Acknowledgements}
+
+The author thanks Ina Ba\v{s}i\'{c}, Eric Gottlieb and Matja\v{z} Krnc, whose
+paper \cite{BGK2026} poses the question this work answers and supplies all of
+the terminology used here.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\appendix
+
+\section{Losing types for \texorpdfstring{$r\le4$}{one through four parts}}\label{app:tables}
+
+Types are written as words $\type_1\type_2\cdots\type_r$ over $\{0,1,2,3\}$,
+where $\type_i=t(\lambda_i-\lambda_{i+1})$ and $\lambda_{r+1}=0$; recall
+$\type_r\ne0$ always. There are no losing types with $r=1$.
+
+\medskip
+\noindent\textbf{$r=2$} ($6$ of $12$):\quad
+\texttt{02}\ \texttt{11}\ \texttt{13}\ \texttt{22}\ \texttt{31}\ \texttt{33}
+
+\medskip
+\noindent\textbf{$r=3$} ($9$ of $48$):\quad
+\texttt{003}\ \texttt{012}\ \texttt{023}\ \texttt{032}\ \texttt{201}\
+\texttt{203}\ \texttt{212}\ \texttt{223}\ \texttt{232}
+
+\medskip
+\noindent\textbf{$r=4$} ($69$ of $192$):
+
+\medskip
+\begin{center}
+\begin{tabular}{lllllllll}
+\toprule
+\texttt{0002} & \texttt{0123} & \texttt{0303} & \texttt{1113} & \texttt{1322} & \texttt{2103} & \texttt{2233} & \texttt{3102} & \texttt{3311} \\
+\texttt{0011} & \texttt{0132} & \texttt{0312} & \texttt{1122} & \texttt{1331} & \texttt{2112} & \texttt{2301} & \texttt{3111} & \texttt{3313} \\
+\texttt{0013} & \texttt{0202} & \texttt{0323} & \texttt{1131} & \texttt{1333} & \texttt{2123} & \texttt{2303} & \texttt{3113} & \texttt{3322} \\
+\texttt{0022} & \texttt{0211} & \texttt{0332} & \texttt{1133} & \texttt{2002} & \texttt{2132} & \texttt{2312} & \texttt{3122} & \texttt{3331} \\
+\texttt{0033} & \texttt{0213} & \texttt{1001} & \texttt{1221} & \texttt{2013} & \texttt{2202} & \texttt{2323} & \texttt{3131} & \texttt{3333} \\
+\texttt{0101} & \texttt{0222} & \texttt{1021} & \texttt{1302} & \texttt{2022} & \texttt{2211} & \texttt{2332} & \texttt{3133} &  \\
+\texttt{0103} & \texttt{0233} & \texttt{1102} & \texttt{1311} & \texttt{2033} & \texttt{2213} & \texttt{3001} & \texttt{3221} &  \\
+\texttt{0112} & \texttt{0301} & \texttt{1111} & \texttt{1313} & \texttt{2101} & \texttt{2222} & \texttt{3021} & \texttt{3302} &  \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\medskip
+The $204$ losing types with $r=5$ and the $969$ with $r=6$ are recorded in the
+supplementary data file (see \nameref{sec:availability}). By
+Theorem~\ref{thm:D}, the $r=4$ list above is equivalent to the closed form in
+the parts; the list is given so that Theorem~\ref{thm:A} can be checked
+directly at $r=4$ without recomputing anything.
+
+\section{Reproducing the certificate}\label{app:repro}
+
+To verify Theorem~\ref{thm:cert} independently, use the certified table
+and perform the following four steps.
+
+\begin{enumerate}
+\item \emph{Types.} Enumerate $T_r$ for $r\le6$: words of length $r$ over
+  $\{0,1,2,3\}$ with last letter nonzero; there are $3\cdot4^{r-1}$ of them.
+\item \emph{Representatives.} For each type, expand each letter by
+  $\rho(0)=\{0\}$, $\rho(1)=\{1\}$, $\rho(2)=\{2,4\}$, $\rho(3)=\{3\}$
+  (Definition~\ref{def:rep}); this yields $4\cdot5^{r-1}$ vectors at $r$ parts,
+  $15{,}624$ in total for $r\le6$.
+\item \emph{Successors.} For each representative $m$ form $R_i(m)$ for
+  $1\le i\le r$ and $C_k(m)=\can(m-e_k)$ for every $k$ with $m_k\ge1$
+  (Lemma~\ref{lem:movelaw}), deleting trailing zeros in the latter.
+\item \emph{Closure.} Truncate each successor with $t$, read its status from
+  the table by length, and check condition (P) or (N) of
+  Definition~\ref{def:closed} as appropriate. Treat the empty successor as
+  losing.
+\end{enumerate}
+
+An implementation that does only this, on the published table, should report
+$15{,}624$ obligations and no failures. A useful sanity check is to flip a
+single table entry and confirm that the check then fails.
+
+\end{document}

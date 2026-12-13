@@ -1,0 +1,13 @@
+building tables to rank 6 from n<=66
+  rank 1: 3/3 types realised, 0 inconsistent, 0 missing, 0 losing
+  rank 2: 12/12 types realised, 0 inconsistent, 0 missing, 6 losing
+  rank 3: 48/48 types realised, 0 inconsistent, 0 missing, 9 losing
+  rank 4: 192/192 types realised, 0 inconsistent, 0 missing, 69 losing
+  rank 5: 768/768 types realised, 0 inconsistent, 0 missing, 204 losing
+  rank 6: 3072/3072 types realised, 0 inconsistent, 0 missing, 969 losing
+  rank 1:     4 checks, VIOLATIONS 0, mutations missed 0
+  rank 2:    20 checks, VIOLATIONS 0, mutations missed 0
+  rank 3:   100 checks, VIOLATIONS 0, mutations missed 0
+  rank 4:   500 checks, VIOLATIONS 0, mutations missed 0
+  rank 5:  2500 checks, VIOLATIONS 0, mutations missed 0
+  rank 6: 12500 checks, VIOLATIONS 0, mutations missed 0

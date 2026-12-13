@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: Please cite the research preprint and the corresponding evidence records. Revised edition of the article in the 23
+  August 2026 Zenodo deposit (10.5281/zenodo.22070744).
+title: Losing positions of CRIM for partitions with at most six parts
+authors:
+- family-names: Mehat
+  given-names: Sanjit Singh
+  affiliation: Independent Researcher
+version: 1.0.0
+preferred-citation:
+  type: unpublished
+  title: Losing positions of CRIM for partitions with at most six parts
+  authors:
+  - family-names: Mehat
+    given-names: Sanjit Singh
+    affiliation: Independent Researcher
+  year: 2026
+  notes: Research preprint, archival release v1.0.0. Revised edition of the article in the 23 August 2026 Zenodo deposit (10.5281/zenodo.22070744).
+  month: 12
+references:
+- type: software
+  authors:
+  - family-names: Mehat
+    given-names: Sanjit Singh
+  title: Supplementary artifact for "Losing positions of CRIM for partitions with at most six parts"
+  year: 2026
+  doi: 10.5281/zenodo.22070744
+  month: 8
+  notes: Zenodo, 2026-08-23.
+type: dataset
+repository-code: https://github.com/Bome2017/crim-partitions-six-parts

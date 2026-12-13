@@ -1,0 +1,79 @@
+\begin{thebibliography}{10}
+
+\bibitem{Basic2023}
+Ina Ba{\v s}i{\'c}.
+\newblock {C}olumn-{R}ow {G}ame, 2023.
+\newblock \url{https://repozitorij.upr.si/IzpisGradiva.php?lang=slv&id=19707}.
+
+\bibitem{BGK2022}
+Ina Ba{\v s}i{\'c}, Eric Gottlieb, and Matja{\v z} Krnc.
+\newblock Some observations on the {C}olumn-{R}ow game.
+\newblock In {\em Proceedings of the 8th Student Computing Research Symposium
+  (SCORES'22)}, 2022.
+
+\bibitem{BGK2026}
+Ina Ba{\v s}i{\'c}, Eric Gottlieb, and Matja{\v z} Krnc.
+\newblock {CRIM}: {A} {N}atural {G}ame on {I}nteger {P}artitions, 2026.
+\newblock arXiv:2606.16828v1, submitted 15 June 2026.
+
+\bibitem{Moura2021}
+Leonardo de~Moura and Sebastian Ullrich.
+\newblock The {L}ean 4 {T}heorem {P}rover and {P}rogramming {L}anguage.
+\newblock In {\em Automated Deduction -- CADE 28}, volume 12699 of {\em Lecture
+  Notes in Computer Science}, pages 625--635. Springer, 2021.
+
+\bibitem{Dyson1944}
+Freeman~J. Dyson.
+\newblock Some guesses in the theory of partitions.
+\newblock {\em Eureka}, 8:10--15, 1944.
+
+\bibitem{GIK2023}
+Eric Gottlieb, Jela Ili{\'c}, and Matja{\v z} Krnc.
+\newblock Some results on {LCTR}, an impartial game on partitions.
+\newblock {\em Involve, a Journal of Mathematics}, 16(3):529--546, 2023.
+
+\bibitem{GKM2024}
+Eric Gottlieb, Matja{\v z} Krnc, and Peter Mur{\v s}i{\v c}.
+\newblock {S}prague--{G}rundy values and complexity for {LCTR}.
+\newblock {\em Discrete Applied Mathematics}, 346:154--169, 2024.
+
+\bibitem{GKM2025chess}
+Eric Gottlieb, Matja{\v z} Krnc, and Peter Mur{\v s}i{\v c}.
+\newblock {I}mpartial {C}hess on {I}nteger {P}artitions, 2025.
+\newblock arXiv:2501.14640.
+
+\bibitem{GKM2025nim}
+Eric Gottlieb, Matja{\v z} Krnc, and Peter Mur{\v s}i{\v c}.
+\newblock {N}im on {I}nteger {P}artitions and {H}yperrectangles, 2025.
+\newblock arXiv:2506.04991.
+
+\bibitem{Grundy1939}
+Patrick~M. Grundy.
+\newblock Mathematics and games.
+\newblock {\em Eureka}, 2:6--8, 1939.
+
+\bibitem{Siegel2013}
+Aaron~N. Siegel.
+\newblock {\em Combinatorial Game Theory}, volume 146 of {\em Graduate Studies
+  in Mathematics}.
+\newblock American Mathematical Society, Providence, RI, 2013.
+
+\bibitem{Sprague1935}
+Roland~P. Sprague.
+\newblock {\"U}ber mathematische {K}ampfspiele.
+\newblock {\em T{\^o}hoku Mathematical Journal}, 41:438--444, 1935.
+
+\bibitem{mathlib2020}
+{The mathlib Community}.
+\newblock The {L}ean mathematical library.
+\newblock In {\em Proceedings of the 9th ACM SIGPLAN International Conference
+  on Certified Programs and Proofs (CPP 2020)}, pages 367--381, 2020.
+
+\bibitem{OmegaFour}
+{The Omega Institute}.
+\newblock {trureturing}: {CrimFourPartClassification}, 2026.
+\newblock Lean source, snapshot 98ad25a,
+  \href{https://github.com/the-omega-institute/trureturing/blob/98ad25a01f37ddb4c15d666cd358a0eecffc3187/D5/S3/Combinatorics/Games/CrimFourPartClassification.lean}
+  {D5/S3/Combinatorics/Games/CrimFourPartClassification.lean}.
+
+\end{thebibliography}
